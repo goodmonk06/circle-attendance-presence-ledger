@@ -17,14 +17,23 @@ model SessionRef {
   sessionType SessionType
   scheduledAt DateTime
   metaJson    Json?    // Flexible metadata storage
+  templateId  String?  // Optional reference to session template
+  facilitatorId String? // Optional facilitator
+  capacity    Int?     // Max attendees
+  isRecurring Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  community         CommunityProfile? @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  template          SessionTemplate?  @relation(fields: [templateId], references: [id])
   attendanceRecords AttendanceRecord[]
+  tags              SessionTag[]
 
   @@index([communityId])
   @@index([sessionType])
   @@index([scheduledAt])
+  @@index([templateId])
+  @@index([facilitatorId])
   @@map("session_refs")
 }
 
@@ -35,16 +44,159 @@ model AttendanceRecord {
   status       AttendanceStatus
   checkInAt    DateTime?
   checkOutAt   DateTime?
+  notes        String?          // Optional notes about attendance
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
 
-  sessionRef SessionRef @relation(fields: [sessionRefId], references: [id], onDelete: Cascade)
+  sessionRef    SessionRef     @relation(fields: [sessionRefId], references: [id], onDelete: Cascade)
+  memberProfile MemberProfile? @relation(fields: [memberId], references: [id])
 
   @@index([sessionRefId])
   @@index([memberId])
   @@index([status])
   @@index([createdAt])
   @@map("attendance_records")
+}
+
+model MemberProfile {
+  id              String   @id @default(cuid())
+  communityId     String
+  externalRef     String?  // External system reference
+  displayName     String
+  email           String?
+  timezone        String   @default("UTC")
+  status          MemberStatus @default(active)
+  preferences     Json?    // User preferences
+  bio             String?
+  avatarUrl       String?
+  joinedAt        DateTime @default(now())
+  lastActiveAt    DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  community         CommunityProfile? @relation(fields: [communityId], references: [id])
+  attendanceRecords AttendanceRecord[]
+  streaks           AttendanceStreak[]
+
+  @@unique([communityId, externalRef])
+  @@index([communityId])
+  @@index([status])
+  @@index([email])
+  @@map("member_profiles")
+}
+
+model CommunityProfile {
+  id              String   @id @default(cuid())
+  name            String
+  slug            String   @unique
+  description     String?
+  timezone        String   @default("UTC")
+  settings        Json?    // Community settings
+  status          CommunityStatus @default(active)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  sessions SessionRef[]
+  members  MemberProfile[]
+  templates SessionTemplate[]
+  snapshots AttendanceSnapshot[]
+
+  @@index([slug])
+  @@index([status])
+  @@map("community_profiles")
+}
+
+model SessionTemplate {
+  id              String   @id @default(cuid())
+  communityId     String
+  name            String
+  description     String?
+  sessionType     SessionType
+  defaultCapacity Int?
+  defaultDuration Int?     // Duration in minutes
+  recurrence      Json?    // Recurrence rules (RRULE-like)
+  defaultMetadata Json?    // Default metadata for instantiated sessions
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  community CommunityProfile? @relation(fields: [communityId], references: [id])
+  sessions  SessionRef[]
+
+  @@index([communityId])
+  @@index([isActive])
+  @@map("session_templates")
+}
+
+model Tag {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  color     String?  // Hex color for UI
+  category  String?  // Optional category grouping
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sessions SessionTag[]
+
+  @@index([category])
+  @@map("tags")
+}
+
+model SessionTag {
+  id           String   @id @default(cuid())
+  sessionRefId String
+  tagId        String
+  createdAt    DateTime @default(now())
+
+  session SessionRef @relation(fields: [sessionRefId], references: [id], onDelete: Cascade)
+  tag     Tag        @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionRefId, tagId])
+  @@index([sessionRefId])
+  @@index([tagId])
+  @@map("session_tags")
+}
+
+model AttendanceStreak {
+  id                String   @id @default(cuid())
+  memberId          String
+  communityId       String?
+  currentStreak     Int      @default(0)
+  longestStreak     Int      @default(0)
+  lastAttendanceAt  DateTime?
+  consistencyScore  Float    @default(0.0) // 0-100 score
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  member MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, communityId])
+  @@index([memberId])
+  @@index([communityId])
+  @@index([currentStreak])
+  @@map("attendance_streaks")
+}
+
+model AttendanceSnapshot {
+  id                    String   @id @default(cuid())
+  communityId           String
+  snapshotDate          DateTime
+  periodStart           DateTime
+  periodEnd             DateTime
+  totalSessions         Int
+  totalAttendanceRecords Int
+  uniqueMembers         Int
+  averageAttendanceRate Float
+  metadata              Json?    // Additional computed metrics
+  createdAt             DateTime @default(now())
+
+  community CommunityProfile @relation(fields: [communityId], references: [id])
+
+  @@unique([communityId, snapshotDate])
+  @@index([communityId])
+  @@index([snapshotDate])
+  @@map("attendance_snapshots")
 }
 
 enum SessionType {
@@ -58,4 +210,17 @@ enum AttendanceStatus {
   present
   absent
   late
+}
+
+enum MemberStatus {
+  active
+  inactive
+  suspended
+  archived
+}
+
+enum CommunityStatus {
+  active
+  inactive
+  archived
 }
