@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Presence Ledger Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎯 Presence Ledger Dashboard</h1>
+      <p class="subtitle">Track attendance across circles, classes, and rituals</p>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="overview">Overview</button>
+      <button class="tab" data-tab="member">Member Report</button>
+      <button class="tab" data-tab="community">Community Report</button>
+      <button class="tab" data-tab="sessions">Sessions</button>
+    </nav>
+
+    <main>
+      <!-- Overview Tab -->
+      <div id="overview" class="tab-content active">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <h3>Total Sessions</h3>
+            <p class="stat-value" id="total-sessions">-</p>
+          </div>
+          <div class="stat-card">
+            <h3>Total Records</h3>
+            <p class="stat-value" id="total-records">-</p>
+          </div>
+          <div class="stat-card">
+            <h3>Avg Attendance Rate</h3>
+            <p class="stat-value" id="avg-attendance">-</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Quick Stats</h2>
+          <div id="quick-stats-content">
+            <p class="loading">Loading statistics...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Member Report Tab -->
+      <div id="member" class="tab-content">
+        <div class="card">
+          <h2>Member Attendance Report</h2>
+          <div class="form-group">
+            <label for="member-id">Member ID:</label>
+            <input type="text" id="member-id" placeholder="e.g., member-001">
+            <button onclick="loadMemberReport()">Load Report</button>
+          </div>
+          <div id="member-report-content">
+            <p class="info">Enter a member ID to view their attendance report.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Community Report Tab -->
+      <div id="community" class="tab-content">
+        <div class="card">
+          <h2>Community Attendance Report</h2>
+          <div class="form-group">
+            <label for="community-id">Community ID:</label>
+            <input type="text" id="community-id" placeholder="e.g., community-alpha">
+            <button onclick="loadCommunityReport()">Load Report</button>
+          </div>
+          <div id="community-report-content">
+            <p class="info">Enter a community ID to view the report.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sessions Tab -->
+      <div id="sessions" class="tab-content">
+        <div class="card">
+          <h2>Recent Sessions</h2>
+          <div class="form-group">
+            <label for="session-community">Community ID (optional):</label>
+            <input type="text" id="session-community" placeholder="e.g., community-alpha">
+            <button onclick="loadSessions()">Load Sessions</button>
+          </div>
+          <div id="sessions-content">
+            <p class="loading">Click "Load Sessions" to view sessions.</p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <p>Presence Ledger API • Backend: <span id="api-status">Checking...</span></p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

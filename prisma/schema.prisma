@@ -1,0 +1,61 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model SessionRef {
+  id          String   @id @default(cuid())
+  communityId String
+  externalRef String?  // Optional reference to external system
+  sessionType SessionType
+  scheduledAt DateTime
+  metaJson    Json?    // Flexible metadata storage
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  attendanceRecords AttendanceRecord[]
+
+  @@index([communityId])
+  @@index([sessionType])
+  @@index([scheduledAt])
+  @@map("session_refs")
+}
+
+model AttendanceRecord {
+  id           String           @id @default(cuid())
+  sessionRefId String
+  memberId     String
+  status       AttendanceStatus
+  checkInAt    DateTime?
+  checkOutAt   DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  sessionRef SessionRef @relation(fields: [sessionRefId], references: [id], onDelete: Cascade)
+
+  @@index([sessionRefId])
+  @@index([memberId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("attendance_records")
+}
+
+enum SessionType {
+  circle
+  class
+  ritual
+  other
+}
+
+enum AttendanceStatus {
+  present
+  absent
+  late
+}
